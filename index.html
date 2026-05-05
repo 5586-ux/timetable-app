@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Timetable</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        /* Custom scrollbar for the table area */
+        .custom-scrollbar::-webkit-scrollbar { height: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* Toast animation */
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-animate { animation: slideIn 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800 p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto space-y-8">
+        
+        <!-- Header -->
+        <header class="text-center md:text-left">
+            <h1 class="text-3xl font-bold text-slate-900 tracking-tight">My Timetable</h1>
+            <p class="text-slate-500 mt-2">Manage your weekly schedule and classes efficiently.</p>
+        </header>
+
+        <!-- Controls Section -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <!-- Add Day Card -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    Add a Day
+                </h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1">Day Name</label>
+                        <input type="text" id="day-input" placeholder="e.g., Monday" class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all">
+                    </div>
+                    <button onclick="addDay()" class="w-full bg-indigo-50 text-indigo-600 font-medium px-4 py-2 rounded-lg hover:bg-indigo-100 transition-colors flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        Add Day
+                    </button>
+                </div>
+            </div>
+
+            <!-- Add Subject Card -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 md:col-span-2">
+                <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                    Add a Subject
+                </h2>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1">Select Day</label>
+                        <select id="day-select" class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all appearance-none bg-white">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1">Subject Name</label>
+                        <input type="text" id="subject-input" placeholder="e.g., Mathematics" class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1">Start Time</label>
+                        <input type="time" id="time-input" class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all">
+                    </div>
+                </div>
+                <button onclick="addSubject()" class="w-full bg-indigo-600 text-white font-medium px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-200">
+                    Add Subject to Timetable
+                </button>
+            </div>
+        </div>
+
+        <!-- Table Section -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                <h2 class="text-lg font-semibold">Weekly Schedule</h2>
+                <button onclick="clearAll()" class="text-sm text-slate-500 hover:text-red-500 transition-colors">Clear All</button>
+            </div>
+            
+            <div id="empty-state" class="p-12 text-center text-slate-400 hidden">
+                <svg class="w-16 h-16 mx-auto mb-4 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                <p>No days added yet. Start by adding a day above!</p>
+            </div>
+
+            <div class="overflow-x-auto custom-scrollbar" id="table-container">
+                <table class="w-full text-left border-collapse min-w-[600px]">
+                    <thead id="table-head">
+                        <!-- Populated by JS -->
+                    </thead>
+                    <tbody id="table-body">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+
+    <script>
+        // App State
+        let days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+        let schedule = {
+            'Monday': [{ name: 'Mathematics', time: '09:00' }, { name: 'Physics', time: '10:30' }],
+            'Tuesday': [{ name: 'Chemistry', time: '09:00' }],
+            'Wednesday': [{ name: 'Literature', time: '11:00' }],
+            'Thursday': [{ name: 'Computer Science', time: '13:00' }],
+            'Friday': [{ name: 'Physical Education', time: '15:00' }]
+        };
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            renderApp();
+        });
+
+        function renderApp() {
+            renderDropdown();
+            renderTable();
+            checkEmptyState();
+        }
+
+        function checkEmptyState() {
+            const emptyState = document.getElementById('empty-state');
+            const tableContainer = document.getElementById('table-container');
+            if (days.length === 0) {
+                emptyState.classList.remove('hidden');
+                tableContainer.classList.add('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                tableContainer.classList.remove('hidden');
+            }
+        }
+
+        // --- Core Functions ---
+
+        function addDay() {
+            const input = document.getElementById('day-input');
+            const newDay = input.value.trim();
+
+            if (!newDay) return showToast('Please enter a day name.', 'error');
+            
+            // Check for case-insensitive duplicates
+            if (days.some(d => d.toLowerCase() === newDay.toLowerCase())) {
+                return showToast('This day already exists.', 'error');
+            }
+
+            days.push(newDay);
+            schedule[newDay] = [];
+            input.value = '';
+            
+            renderApp();
+            showToast(`Added ${newDay} to the timetable.`, 'success');
+        }
+
+        function addSubject() {
+            const daySelect = document.getElementById('day-select').value;
+            const subjectInput = document.getElementById('subject-input');
+            const timeInput = document.getElementById('time-input');
+            
+            const subjectName = subjectInput.value.trim();
+            const timeVal = timeInput.value;
+
+            if (days.length === 0) return showToast('Please add a day first.', 'error');
+            if (!daySelect) return showToast('Please select a day.', 'error');
+            if (!subjectName) return showToast('Please enter a subject name.', 'error');
+            if (!timeVal) return showToast('Please select a time.', 'error');
+
+            schedule[daySelect].push({
+                name: subjectName,
+                time: timeVal
+            });
+
+            // Sort subjects by time for that day
+            schedule[daySelect].sort((a, b) => a.time.localeCompare(b.time));
+
+            // Reset inputs
+            subjectInput.value = '';
+            timeInput.value = '';
+
+            renderTable();
+            showToast(`Added ${subjectName} to ${daySelect}.`, 'success');
+        }
+
+        function deleteDay(dayToRemove) {
+            days = days.filter(d => d !== dayToRemove);
+            delete schedule[dayToRemove];
+            renderApp();
+            showToast(`Removed ${dayToRemove}.`, 'success');
+        }
+
+        function deleteSubject(day, index) {
+            const removed = schedule[day].splice(index, 1)[0];
+            renderTable();
+            showToast(`Removed ${removed.name}.`, 'success');
+        }
+
+        function clearAll() {
+            days = [];
+            schedule = {};
+            renderApp();
+            showToast('Timetable cleared.', 'success');
+        }
+
+        // --- UI Rendering Functions ---
+
+        function renderDropdown() {
+            const select = document.getElementById('day-select');
+            select.innerHTML = '';
+            
+            if (days.length === 0) {
+                select.innerHTML = '<option value="" disabled selected>No days available</option>';
+                return;
+            }
+
+            days.forEach(day => {
+                const option = document.createElement('option');
+                option.value = day;
+                option.textContent = day;
+                select.appendChild(option);
+            });
+        }
+
+        function renderTable() {
+            const thead = document.getElementById('table-head');
+            const tbody = document.getElementById('table-body');
+            thead.innerHTML = '';
+            tbody.innerHTML = '';
+
+            if (days.length === 0) return;
+
+            // Render Header
+            const trHead = document.createElement('tr');
+            days.forEach(day => {
+                const th = document.createElement('th');
+                th.className = "px-6 py-4 font-semibold text-slate-700 bg-slate-50 border-b border-slate-200 text-center relative group min-w-[220px]";
+                th.innerHTML = `
+                    ${day}
+                    <button onclick="deleteDay('${day}')" class="absolute top-1/2 -translate-y-1/2 right-4 text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" title="Delete Day">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                `;
+                trHead.appendChild(th);
+            });
+            thead.appendChild(trHead);
+
+            // Find max rows needed
+            let maxRows = 0;
+            days.forEach(day => {
+                if (schedule[day].length > maxRows) maxRows = schedule[day].length;
+            });
+
+            // Render Body
+            for (let i = 0; i < maxRows; i++) {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-slate-100 last:border-0";
+                
+                days.forEach(day => {
+                    const td = document.createElement('td');
+                    td.className = "px-4 py-3 align-top border-x border-slate-100 first:border-l-0 last:border-r-0";
+                    
+                    const subject = schedule[day][i];
+                    if (subject) {
+                        td.innerHTML = `
+                            <div class="bg-white border border-slate-200 rounded-xl p-4 relative group shadow-sm hover:shadow-md hover:border-indigo-200 transition-all">
+                                <div class="text-xs font-semibold text-indigo-600 mb-1.5 flex items-center gap-1.5">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    ${formatTime(subject.time)}
+                                </div>
+                                <div class="font-medium text-slate-800 break-words pr-6">${subject.name}</div>
+                                <button onclick="deleteSubject('${day}', ${i})" class="absolute top-3 right-3 text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all bg-white rounded-full p-1" title="Remove Subject">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                </button>
+                            </div>
+                        `;
+                    }
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            }
+        }
+
+        // --- Utility Functions ---
+
+        function formatTime(time24) {
+            if (!time24) return '';
+            const [hourStr, min] = time24.split(':');
+            let hour = parseInt(hourStr, 10);
+            const ampm = hour >= 12 ? 'PM' : 'AM';
+            hour = hour % 12;
+            hour = hour ? hour : 12; // Handle midnight (0)
+            return `${hour}:${min} ${ampm}`;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const bgColor = type === 'success' ? 'bg-slate-800' : 'bg-red-600';
+            const icon = type === 'success' 
+                ? `<svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`
+                : `<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+
+            toast.className = `${bgColor} text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 toast-animate max-w-sm`;
+            toast.innerHTML = `
+                ${icon}
+                <span class="text-sm font-medium">${message}</span>
+            `;
+
+            container.appendChild(toast);
+
+            // Remove toast after 3 seconds
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                toast.style.transition = 'all 0.3s ease-out';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
